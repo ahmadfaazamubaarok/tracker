@@ -12,11 +12,15 @@ interface ModalFrameProps {
 export function ModalFrame({ open, title, onClose, children }: ModalFrameProps) {
   useEffect(() => {
     if (!open) return;
+    document.body.classList.add("modal-open");
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.classList.remove("modal-open");
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -29,7 +33,7 @@ export function ModalFrame({ open, title, onClose, children }: ModalFrameProps) 
         className="modal fade show"
         tabIndex={-1}
         role="dialog"
-        style={{ display: "block" }}
+        style={{ display: "block", overflowX: "hidden", overflowY: "auto" }}
         onClick={onClose}
       >
         <div

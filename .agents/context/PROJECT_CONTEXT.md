@@ -57,6 +57,7 @@
   - Switched `/auth/login` to Google-only OAuth (`signInWithOAuth`), added `/auth/callback` PKCE exchange route, and updated middleware & `AppShell` menu.
   - Restricted Google OAuth login and session access strictly to `ahmadfaazamubaarok26@gmail.com` (configurable via `ALLOWED_EMAIL`) in `/auth/callback` and `middleware.ts`.
   - Centered `.auth-shell` vertically and horizontally (`min-height: 100vh; align-items: center;`) in `src/app/globals.css`.
+  - Fixed modal scrolling when taller than viewport in `src/components/ModalFrame.tsx` (`overflowY: "auto"` and `modal-open` on `document.body`).
 
 ---
 
