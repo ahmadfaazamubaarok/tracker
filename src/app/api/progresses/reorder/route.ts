@@ -26,20 +26,21 @@ export async function POST(request: Request) {
     );
   }
 
-  for (let i = 0; i < order.length; i++) {
-    const id = order[i];
-    const { error } = await supabase
-      .from("progresses")
-      .update({ status, position: i })
-      .eq("id", id)
-      .eq("archived", false);
+  const results = await Promise.all(
+    order.map((id, i) =>
+      supabase
+        .from("progresses")
+        .update({ status, position: i })
+        .eq("id", id)
+        .eq("archived", false)
+    )
+  );
 
-    if (error) {
-      return NextResponse.json(
-        { status: "gagal", pesan: "Gagal menyimpan posisi. Coba lagi." },
-        { status: 500 }
-      );
-    }
+  if (results.some((r) => r.error)) {
+    return NextResponse.json(
+      { status: "gagal", pesan: "Gagal menyimpan posisi. Coba lagi." },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({ status: "sukses", pesan: "" });

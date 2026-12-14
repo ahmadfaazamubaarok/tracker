@@ -174,6 +174,35 @@ export function BoardView() {
     fetchBoard(filter);
   }, [filter, filterInitialized, fetchBoard]);
 
+  const applyOptimisticReorder = useCallback(
+    (targetStatus: ProgressStatus, order: number[]) => {
+      setBoardData((prev) => {
+        const all = [...prev.pending, ...prev.wip, ...prev.done];
+        const cardMap = new Map(all.map((c) => [c.id, c]));
+        const orderSet = new Set(order);
+
+        const nextPending = prev.pending.filter((c) => !orderSet.has(c.id));
+        const nextWip = prev.wip.filter((c) => !orderSet.has(c.id));
+        const nextDone = prev.done.filter((c) => !orderSet.has(c.id));
+
+        const reorderedTarget = order
+          .map((id, idx) => {
+            const c = cardMap.get(id);
+            if (!c) return null;
+            return { ...c, status: targetStatus, position: idx };
+          })
+          .filter((c): c is ProgressCard => c !== null);
+
+        return {
+          pending: targetStatus === "pending" ? reorderedTarget : nextPending,
+          wip: targetStatus === "wip" ? reorderedTarget : nextWip,
+          done: targetStatus === "done" ? reorderedTarget : nextDone,
+        };
+      });
+    },
+    []
+  );
+
   // SortableJS for Desktop Kanban
   useEffect(() => {
     if (mode !== "board" || selectedTaskId !== null || loading) return;
@@ -215,6 +244,9 @@ export function BoardView() {
             from.insertBefore(item, refNode);
           }
 
+          // Update UI optimistically right away (0ms)
+          applyOptimisticReorder(targetStatus, order);
+
           try {
             const res = await fetch("/api/progresses/reorder", {
               method: "POST",
@@ -227,8 +259,8 @@ export function BoardView() {
                 json.pesan || "Gagal menyimpan posisi. Coba lagi.",
                 "Gagal"
               );
+              fetchBoard(filter);
             }
-            fetchBoard(filter);
           } catch {
             toast.error("Gagal menyimpan posisi. Coba lagi.", "Gagal");
             fetchBoard(filter);
@@ -439,6 +471,9 @@ export function BoardView() {
           suppressCardClickRef.current = false;
         }, 300);
 
+        // Update UI optimistically right away (0ms)
+        applyOptimisticReorder(targetStatus, order);
+
         try {
           const res = await fetch("/api/progresses/reorder", {
             method: "POST",
@@ -448,11 +483,12 @@ export function BoardView() {
           const json = await res.json();
           if (!res.ok || json.status !== "sukses") {
             toast.error(json.pesan || "Gagal menyimpan posisi", "Gagal");
+            fetchBoard(filter);
           }
         } catch {
           toast.error("Gagal menyimpan posisi", "Gagal");
+          fetchBoard(filter);
         }
-        fetchBoard(filter);
       }
     };
 

@@ -62,6 +62,7 @@
   - Added fallback `groups[0].id` for `formGroupId` in `src/app/project/page.tsx` and surfaced `grpError.message` / `error.message` in `src/app/api/projects/route.ts`.
   - Fixed SortableJS + React `removeChild` `NotFoundError` in `BoardView.tsx` & `TaskDetailView.tsx` by reverting SortableJS DOM mutations in `onEnd` before React state reconciliation.
   - Implemented 100% mobile board interaction parity in `BoardView.tsx`: swipe left (Edit/Delete), swipe right on Done (Archive), and long-press (280ms) drag-and-drop onto status cards & vertical reorder.
+  - Optimized reorder latency: parallelized DB updates with `Promise.all` in `/api/progresses/reorder` and `/api/subtasks/reorder`, and added optimistic UI state updates in `BoardView.tsx` for instant drag-and-drop feedback.
 
 ---
 
