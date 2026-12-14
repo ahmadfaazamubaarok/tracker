@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.project_groups (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_project_groups_name
   ON public.project_groups (LOWER(name));
 
+DROP TRIGGER IF EXISTS trg_project_groups_updated_at ON public.project_groups;
 CREATE TRIGGER trg_project_groups_updated_at
   BEFORE UPDATE ON public.project_groups
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -41,6 +42,7 @@ CREATE TABLE IF NOT EXISTS public.projects (
 CREATE INDEX IF NOT EXISTS idx_projects_group
   ON public.projects (group_id);
 
+DROP TRIGGER IF EXISTS trg_projects_updated_at ON public.projects;
 CREATE TRIGGER trg_projects_updated_at
   BEFORE UPDATE ON public.projects
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -68,6 +70,7 @@ CREATE INDEX IF NOT EXISTS idx_progresses_project
 CREATE INDEX IF NOT EXISTS idx_progresses_board
   ON public.progresses (archived, status, position);
 
+DROP TRIGGER IF EXISTS trg_progresses_updated_at ON public.progresses;
 CREATE TRIGGER trg_progresses_updated_at
   BEFORE UPDATE ON public.progresses
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -86,6 +89,7 @@ CREATE TABLE IF NOT EXISTS public.sub_progresses (
 CREATE INDEX IF NOT EXISTS idx_sub_progresses_progress
   ON public.sub_progresses (progress_id);
 
+DROP TRIGGER IF EXISTS trg_sub_progresses_updated_at ON public.sub_progresses;
 CREATE TRIGGER trg_sub_progresses_updated_at
   BEFORE UPDATE ON public.sub_progresses
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -96,18 +100,22 @@ ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.progresses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sub_progresses ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Authenticated full access on project_groups" ON public.project_groups;
 CREATE POLICY "Authenticated full access on project_groups"
   ON public.project_groups FOR ALL TO authenticated
   USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Authenticated full access on projects" ON public.projects;
 CREATE POLICY "Authenticated full access on projects"
   ON public.projects FOR ALL TO authenticated
   USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Authenticated full access on progresses" ON public.progresses;
 CREATE POLICY "Authenticated full access on progresses"
   ON public.progresses FOR ALL TO authenticated
   USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Authenticated full access on sub_progresses" ON public.sub_progresses;
 CREATE POLICY "Authenticated full access on sub_progresses"
   ON public.sub_progresses FOR ALL TO authenticated
   USING (true) WITH CHECK (true);

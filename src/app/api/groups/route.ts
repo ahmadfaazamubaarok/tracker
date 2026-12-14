@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   const { error } = await supabase.from("project_groups").insert({ name });
   if (error) {
     return NextResponse.json(
-      { status: "gagal", pesan: "Gagal menambahkan grup" },
+      { status: "gagal", pesan: `Gagal menambahkan grup: ${error.message}` },
       { status: 500 }
     );
   }
@@ -166,7 +166,7 @@ export async function PATCH(request: Request) {
 
   if (error) {
     return NextResponse.json(
-      { status: "gagal", pesan: "Gagal memperbarui grup" },
+      { status: "gagal", pesan: `Gagal memperbarui grup: ${error.message}` },
       { status: 500 }
     );
   }
@@ -221,7 +221,7 @@ export async function DELETE(request: Request) {
 
   if (error) {
     return NextResponse.json(
-      { status: "gagal", pesan: "Gagal menghapus grup" },
+      { status: "gagal", pesan: `Gagal menghapus grup: ${error.message}` },
       { status: 500 }
     );
   }
