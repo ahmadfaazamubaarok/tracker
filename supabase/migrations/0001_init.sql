@@ -119,3 +119,13 @@ DROP POLICY IF EXISTS "Authenticated full access on sub_progresses" ON public.su
 CREATE POLICY "Authenticated full access on sub_progresses"
   ON public.sub_progresses FOR ALL TO authenticated
   USING (true) WITH CHECK (true);
+
+-- 7. Explicit table & sequence grants for authenticated and service_role
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT ALL ON TABLE
+  public.project_groups,
+  public.projects,
+  public.progresses,
+  public.sub_progresses
+  TO authenticated, service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;

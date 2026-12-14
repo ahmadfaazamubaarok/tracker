@@ -53,6 +53,7 @@
   - Fixed `CookieOptions` typing in `server.ts` & `middleware.ts`; `npm run typecheck` passed with 0 errors and `npm run build` compiled cleanly.
   - Updated `/api/auth/setup/route.ts` to surface `listErr.message` for easier debugging of `SUPABASE_SERVICE_ROLE_KEY` / Supabase Admin API errors.
   - Made `supabase/migrations/0001_init.sql` idempotent (`DROP TRIGGER IF EXISTS`, `DROP POLICY IF EXISTS`) and surfaced `error.message` in `/api/groups/route.ts`.
+  - Added explicit `GRANT USAGE`, `GRANT ALL ON TABLE`, and `GRANT USAGE, SELECT ON ALL SEQUENCES` for `authenticated` and `service_role` in `0001_init.sql` to fix `permission denied for table`.
 
 ---
 
