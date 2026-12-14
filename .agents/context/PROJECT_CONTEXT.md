@@ -59,6 +59,7 @@
   - Centered `.auth-shell` vertically and horizontally (`min-height: 100vh; align-items: center;`) in `src/app/globals.css`.
   - Fixed modal scrolling when taller than viewport in `src/components/ModalFrame.tsx` (`overflowY: "auto"` and `modal-open` on `document.body`).
   - Fixed mobile bottom-sheet `.modal-body` scrolling by making `.modal_dinamis` a proper flex container (`flex: 1 1 auto; min-height: 0`) in `src/app/globals.css`.
+  - Added fallback `groups[0].id` for `formGroupId` in `src/app/project/page.tsx` and surfaced `grpError.message` / `error.message` in `src/app/api/projects/route.ts`.
 
 ---
 

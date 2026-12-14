@@ -119,11 +119,12 @@ export default function ProjectPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const resolvedGroupId = formGroupId || (groups[0] ? String(groups[0].id) : "");
       const payload = {
         ...(modalMode === "edit" ? { id: editingId } : {}),
         name: formName,
         description: formDescription,
-        id_group: formGroupId,
+        id_group: resolvedGroupId,
         domain: formDomain,
         directory_path: formDir,
         color: formColor,
@@ -423,7 +424,7 @@ export default function ProjectPage() {
               id="project-group"
               className="form-control"
               required
-              value={formGroupId}
+              value={formGroupId || (groups[0] ? String(groups[0].id) : "")}
               onChange={(e) => setFormGroupId(e.target.value)}
             >
               {groups.map((g) => (

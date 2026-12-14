@@ -72,7 +72,7 @@ function validateProjectPayload(body: Record<string, unknown>) {
   if (!name) return { error: "Nama proyek wajib diisi." };
   if (name.length < 3) return { error: "Nama proyek minimal 3 karakter." };
   if (name.length > 150) return { error: "Nama proyek maksimal 150 karakter." };
-  if (!group_id) return { error: "Grup tidak valid." };
+  if (!group_id || Number.isNaN(group_id)) return { error: "Grup tidak valid." };
   if (!domain) return { error: "Domain wajib diisi." };
   if (domain.length > 255) return { error: "Domain maksimal 255 karakter." };
   if (!directory_path) return { error: "Direktori wajib diisi." };
@@ -115,11 +115,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: grp } = await supabase
+  const { data: grp, error: grpError } = await supabase
     .from("project_groups")
     .select("id")
     .eq("id", parsed.data.group_id)
     .maybeSingle();
+
+  if (grpError) {
+    return NextResponse.json(
+      { status: "gagal", pesan: `Gagal memeriksa grup: ${grpError.message}` },
+      { status: 500 }
+    );
+  }
 
   if (!grp) {
     return NextResponse.json(
@@ -131,7 +138,7 @@ export async function POST(request: Request) {
   const { error } = await supabase.from("projects").insert(parsed.data);
   if (error) {
     return NextResponse.json(
-      { status: "gagal", pesan: "Gagal menambahkan proyek" },
+      { status: "gagal", pesan: `Gagal menambahkan proyek: ${error.message}` },
       { status: 500 }
     );
   }
