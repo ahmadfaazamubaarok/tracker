@@ -54,6 +54,8 @@
   - Updated `/api/auth/setup/route.ts` to surface `listErr.message` for easier debugging of `SUPABASE_SERVICE_ROLE_KEY` / Supabase Admin API errors.
   - Made `supabase/migrations/0001_init.sql` idempotent (`DROP TRIGGER IF EXISTS`, `DROP POLICY IF EXISTS`) and surfaced `error.message` in `/api/groups/route.ts`.
   - Added explicit `GRANT USAGE`, `GRANT ALL ON TABLE`, and `GRANT USAGE, SELECT ON ALL SEQUENCES` for `authenticated` and `service_role` in `0001_init.sql` to fix `permission denied for table`.
+  - Switched `/auth/login` to Google-only OAuth (`signInWithOAuth`), added `/auth/callback` PKCE exchange route, and updated middleware & `AppShell` menu.
+  - Restricted Google OAuth login and session access strictly to `ahmadfaazamubaarok26@gmail.com` (configurable via `ALLOWED_EMAIL`) in `/auth/callback` and `middleware.ts`.
 
 ---
 

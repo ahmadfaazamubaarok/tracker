@@ -1,37 +1,38 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-export default function LoginPage() {
-  const router = useRouter();
-  const [identity, setIdentity] = useState("");
-  const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
-  const [error, setError] = useState("");
+function LoginContent() {
+  const searchParams = useSearchParams();
+  const errorParam = searchParams.get("error");
+  const initialError =
+    errorParam === "unauthorized"
+      ? "Akses ditolak. Hanya akun ahmadfaazamubaarok26@gmail.com yang diizinkan."
+      : errorParam === "oauth"
+      ? "Gagal masuk dengan Google. Silakan coba lagi."
+      : "";
+  const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleLogin = async () => {
     setError("");
     setLoading(true);
 
     const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: identity.trim(),
-      password,
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
     });
 
-    if (signInError) {
-      setError("Email atau kata sandi salah.");
+    if (oauthError) {
+      setError("Gagal memulai login Google: " + oauthError.message);
       setLoading(false);
-      return;
     }
-
-    router.push("/");
-    router.refresh();
   };
 
   return (
@@ -45,62 +46,44 @@ export default function LoginPage() {
 
         {error && <div className="auth-alert auth-alert--error">{error}</div>}
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="identity">Email</label>
-            <input
-              id="identity"
-              type="email"
-              name="identity"
-              className="form-control"
-              required
-              autoFocus
-              value={identity}
-              onChange={(e) => setIdentity(e.target.value)}
-              placeholder="nama@domain.com"
-              maxLength={100}
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="password">Kata Sandi</label>
-            <input
-              id="password"
-              type="password"
-              name="password"
-              className="form-control"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Kata sandi Anda"
-            />
-          </div>
-          <div className="form-group form-check">
-            <input
-              type="checkbox"
-              className="form-check-input"
-              id="remember"
-              name="remember"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-            />
-            <label className="form-check-label" htmlFor="remember">
-              Ingat saya di perangkat ini
-            </label>
-          </div>
-          <button
-            type="submit"
-            className="btn btn-primary w-100 mt-2"
-            disabled={loading}
+        <button
+          type="button"
+          className="btn btn-primary w-100 mt-2 d-flex align-items-center justify-content-center"
+          style={{ gap: "10px" }}
+          onClick={handleGoogleLogin}
+          disabled={loading}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            style={{ flexShrink: 0 }}
           >
-            {loading ? "Memproses..." : "Masuk"}
-          </button>
-        </form>
-
-        <div className="auth-card__footer">
-          Lupa kata sandi?{" "}
-          <Link href="/auth/forgot_password">Reset di sini</Link>
-        </div>
+            <path
+              fill="#ffffff"
+              d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"
+            />
+          </svg>
+          <span>{loading ? "Mengalihkan ke Google..." : "Masuk dengan Google"}</span>
+        </button>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="auth-shell">
+          <div className="auth-card">
+            <p className="auth-card__subtitle mb-0">Memuat...</p>
+          </div>
+        </main>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

@@ -1,8 +1,15 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const ALLOWED_EMAIL = (
+  process.env.ALLOWED_EMAIL || "ahmadfaazamubaarok26@gmail.com"
+)
+  .trim()
+  .toLowerCase();
+
 const PUBLIC_AUTH_ROUTES = [
   "/auth/login",
+  "/auth/callback",
   "/auth/setup",
   "/auth/forgot_password",
   "/auth/reset_password",
@@ -60,6 +67,20 @@ export async function updateSession(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/auth/login";
     redirectUrl.search = "";
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  if (user && (user.email ?? "").trim().toLowerCase() !== ALLOWED_EMAIL) {
+    await supabase.auth.signOut();
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { status: "gagal", pesan: "Akses ditolak." },
+        { status: 403 }
+      );
+    }
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/auth/login";
+    redirectUrl.search = "?error=unauthorized";
     return NextResponse.redirect(redirectUrl);
   }
 
