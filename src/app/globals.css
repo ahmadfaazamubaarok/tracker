@@ -11,11 +11,11 @@
 
 /* Halaman auth (login, setup, lupa & reset kata sandi) */
 .auth-shell {
-  min-height: calc(100vh - 130px);
+  min-height: 100vh;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 48px 16px 32px;
+  padding: 24px 16px;
 }
 .auth-card {
   width: 100%;
