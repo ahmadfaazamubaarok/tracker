@@ -84,9 +84,11 @@ export function BoardView() {
 
   // Mobile state
   const [mobileStatus, setMobileStatus] = useState<ProgressStatus>("wip");
-  const [openMobileActionsId, setOpenMobileActionsId] = useState<number | null>(
-    null
-  );
+  const mobileBoardRef = useRef<HTMLDivElement | null>(null);
+  const mobileStatusRef = useRef<ProgressStatus>("wip");
+  useEffect(() => {
+    mobileStatusRef.current = mobileStatus;
+  }, [mobileStatus]);
 
   // Detail page-swap state
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
@@ -202,6 +204,17 @@ export function BoardView() {
             .map((node) => parseInt(node.dataset.id || "0", 10))
             .filter((n) => n > 0);
 
+          // Revert SortableJS DOM mutation so React can reconcile cleanly without NotFoundError
+          const { item, from, to, oldIndex, newIndex } = evt;
+          if (to !== from || newIndex !== oldIndex) {
+            item.remove();
+            const refNode =
+              oldIndex !== undefined && oldIndex < from.children.length
+                ? from.children[oldIndex]
+                : null;
+            from.insertBefore(item, refNode);
+          }
+
           try {
             const res = await fetch("/api/progresses/reorder", {
               method: "POST",
@@ -229,6 +242,386 @@ export function BoardView() {
       instances.forEach((inst) => inst.destroy());
     };
   }, [mode, selectedTaskId, loading, boardData, filter, fetchBoard, toast]);
+
+  // Mobile Swipe (left=edit/delete, right=archive on done) & Long-Press Drag-Drop
+  const suppressCardClickRef = useRef(false);
+  useEffect(() => {
+    const container = mobileBoardRef.current;
+    if (!container || mode !== "board" || selectedTaskId !== null || loading) {
+      return;
+    }
+
+    let longPressTimer: ReturnType<typeof setTimeout> | null = null;
+    let isDraggingCard = false;
+    let dragProxy: HTMLElement | null = null;
+    let dragData: {
+      id: number;
+      originalStatus: ProgressStatus;
+      currentTargetStatus: ProgressStatus;
+      targetIndex?: number;
+      cardEl: HTMLElement;
+    } | null = null;
+    let dragOffset = { x: 0, y: 0 };
+    let touchCoords = { startX: 0, startY: 0 };
+    let isSwipingCard = false;
+    let swipeDirection: "left" | "right" | null = null;
+    let activeTouchCard: HTMLElement | null = null;
+    let activeSwipedWrapper: HTMLElement | null = null;
+
+    const cancelLongPress = () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+
+    const closeSwipedCards = () => {
+      if (activeSwipedWrapper) {
+        const inner = activeSwipedWrapper.querySelector<HTMLElement>(".mcard");
+        if (inner) {
+          inner.style.transition = "transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1)";
+          inner.style.transform = "translateX(0px)";
+        }
+        activeSwipedWrapper.classList.remove("is-swiped-open", "is-swiped-open-left");
+        activeSwipedWrapper = null;
+      }
+    };
+
+    const startDragOperation = (card: HTMLElement, clientX: number, clientY: number) => {
+      isDraggingCard = true;
+      closeSwipedCards();
+      document.body.classList.add("is-dragging-active");
+      container.classList.add("is-dragging-active");
+
+      if (navigator.vibrate) navigator.vibrate(50);
+
+      const rect = card.getBoundingClientRect();
+      dragOffset = { x: clientX - rect.left, y: clientY - rect.top };
+
+      const currentStatus = (card.dataset.status || "wip") as ProgressStatus;
+      dragData = {
+        id: parseInt(card.dataset.id || "0", 10),
+        originalStatus: currentStatus,
+        currentTargetStatus: currentStatus,
+        cardEl: card,
+      };
+
+      const clone = card.cloneNode(true) as HTMLElement;
+      clone.classList.add("mcard--dragging-proxy");
+      Object.assign(clone.style, {
+        position: "fixed",
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: `${rect.width}px`,
+        zIndex: "9999",
+        pointerEvents: "none",
+        transform: "scale(1.03)",
+        boxShadow: "0 12px 30px rgba(0,0,0,0.28)",
+      });
+      document.body.appendChild(clone);
+      dragProxy = clone;
+      card.classList.add("is-drag-source");
+    };
+
+    const handleMovePointer = (clientX: number, clientY: number) => {
+      if (!isDraggingCard || !dragProxy || !dragData) return;
+
+      dragProxy.style.left = `${clientX - dragOffset.x}px`;
+      dragProxy.style.top = `${clientY - dragOffset.y}px`;
+
+      const statuses: ProgressStatus[] = ["pending", "wip", "done"];
+      let foundTarget: ProgressStatus | null = null;
+
+      statuses.forEach((st) => {
+        const el = document.getElementById(`mstatus-${st}`);
+        if (el) {
+          el.classList.remove("is-drop-target");
+          const r = el.getBoundingClientRect();
+          if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+            foundTarget = st;
+          }
+        }
+      });
+
+      if (foundTarget) {
+        document.getElementById(`mstatus-${foundTarget}`)?.classList.add("is-drop-target");
+        if (dragData.currentTargetStatus !== foundTarget) {
+          dragData.currentTargetStatus = foundTarget;
+          setMobileStatus(foundTarget);
+        }
+      }
+
+      const activeList = container.querySelector<HTMLElement>(
+        `.mpanel__list[data-mobile-column="${dragData.currentTargetStatus}"]`
+      );
+      if (!activeList) return;
+
+      if (!foundTarget) {
+        const listRect = activeList.getBoundingClientRect();
+        if (clientY > listRect.bottom - 45 && clientY < listRect.bottom + 25) {
+          activeList.scrollTop += 6;
+        } else if (clientY < listRect.top + 45 && clientY > listRect.top - 20) {
+          activeList.scrollTop -= 6;
+        }
+      }
+
+      const wrappers = Array.from(
+        activeList.querySelectorAll<HTMLElement>(
+          `:scope > .mcard-wrapper:not([data-id="${dragData.id}"])`
+        )
+      );
+      let insertBeforeEl: HTMLElement | null = null;
+      let insertIndex = wrappers.length;
+
+      for (let i = 0; i < wrappers.length; i++) {
+        const r = wrappers[i].getBoundingClientRect();
+        if (clientY < r.top + r.height / 2) {
+          insertBeforeEl = wrappers[i];
+          insertIndex = i;
+          break;
+        }
+      }
+
+      dragData.targetIndex = insertIndex;
+
+      let placeholder = document.getElementById("mcard-drop-placeholder");
+      if (!placeholder) {
+        placeholder = document.createElement("div");
+        placeholder.id = "mcard-drop-placeholder";
+        placeholder.className = "mcard-drop-placeholder";
+      }
+
+      if (insertBeforeEl) {
+        activeList.insertBefore(placeholder, insertBeforeEl);
+      } else {
+        activeList.appendChild(placeholder);
+      }
+    };
+
+    const handleEndPointer = async () => {
+      cancelLongPress();
+      if (!isDraggingCard) return;
+
+      isDraggingCard = false;
+      document.getElementById("mcard-drop-placeholder")?.remove();
+      document.body.classList.remove("is-dragging-active");
+      container.classList.remove("is-dragging-active");
+      container.querySelectorAll(".mstatus-card").forEach((el) => el.classList.remove("is-drop-target"));
+
+      if (dragData?.cardEl) dragData.cardEl.classList.remove("is-drag-source");
+      if (dragProxy) {
+        dragProxy.remove();
+        dragProxy = null;
+      }
+
+      if (dragData) {
+        const targetStatus = dragData.currentTargetStatus;
+        const cardId = dragData.id;
+        const activeList = container.querySelector<HTMLElement>(
+          `.mpanel__list[data-mobile-column="${targetStatus}"]`
+        );
+        const order: number[] = [];
+        if (activeList) {
+          activeList
+            .querySelectorAll<HTMLElement>(`:scope > .mcard-wrapper:not([data-id="${cardId}"])`)
+            .forEach((w) => {
+              const id = parseInt(w.dataset.id || "0", 10);
+              if (id > 0) order.push(id);
+            });
+        }
+        let insertAt = dragData.targetIndex !== undefined ? dragData.targetIndex : order.length;
+        if (insertAt > order.length) insertAt = order.length;
+        order.splice(insertAt, 0, cardId);
+
+        dragData = null;
+        suppressCardClickRef.current = true;
+        setTimeout(() => {
+          suppressCardClickRef.current = false;
+        }, 300);
+
+        try {
+          const res = await fetch("/api/progresses/reorder", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: targetStatus, order }),
+          });
+          const json = await res.json();
+          if (!res.ok || json.status !== "sukses") {
+            toast.error(json.pesan || "Gagal menyimpan posisi", "Gagal");
+          }
+        } catch {
+          toast.error("Gagal menyimpan posisi", "Gagal");
+        }
+        fetchBoard(filter);
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement;
+      const card = target.closest<HTMLElement>(".mcard");
+      if (!card || !container.contains(card)) {
+        if (activeSwipedWrapper && !target.closest(".mcard-wrapper")) {
+          closeSwipedCards();
+        }
+        return;
+      }
+
+      const touch = e.touches[0];
+      activeTouchCard = card;
+      touchCoords = { startX: touch.clientX, startY: touch.clientY };
+      isSwipingCard = false;
+      swipeDirection = null;
+
+      const wrapper = card.closest<HTMLElement>(".mcard-wrapper");
+      if (activeSwipedWrapper && activeSwipedWrapper !== wrapper) {
+        closeSwipedCards();
+      }
+
+      cancelLongPress();
+      longPressTimer = setTimeout(() => {
+        startDragOperation(card, touch.clientX, touch.clientY);
+      }, 280);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (isDraggingCard) {
+        if (e.cancelable) e.preventDefault();
+        const touch = e.touches[0];
+        handleMovePointer(touch.clientX, touch.clientY);
+        return;
+      }
+
+      if (!activeTouchCard) return;
+      const touch = e.touches[0];
+      const deltaX = touch.clientX - touchCoords.startX;
+      const deltaY = touch.clientY - touchCoords.startY;
+
+      if (Math.abs(deltaX) > 10 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        cancelLongPress();
+      } else if (Math.abs(deltaY) > 14) {
+        cancelLongPress();
+      }
+
+      const wrapper = activeTouchCard.closest<HTMLElement>(".mcard-wrapper");
+      if (!wrapper) return;
+      const isDoneStatus =
+        mobileStatusRef.current === "done" ||
+        activeTouchCard.dataset.status === "done" ||
+        wrapper.dataset.status === "done";
+      const wasOpenRight = wrapper.classList.contains("is-swiped-open");
+      const wasOpenLeft = wrapper.classList.contains("is-swiped-open-left");
+
+      if (!isSwipingCard) {
+        if (deltaX < -6 && Math.abs(deltaX) > Math.abs(deltaY)) {
+          isSwipingCard = true;
+          swipeDirection = "left";
+        } else if (isDoneStatus && deltaX > 6 && Math.abs(deltaX) > Math.abs(deltaY)) {
+          isSwipingCard = true;
+          swipeDirection = "right";
+        } else if (wasOpenLeft && deltaX < -6) {
+          isSwipingCard = true;
+          swipeDirection = "right";
+        } else if (wasOpenRight && deltaX > 6) {
+          isSwipingCard = true;
+          swipeDirection = "left";
+        }
+      }
+
+      if (isSwipingCard) {
+        if (e.cancelable) e.preventDefault();
+        if (swipeDirection === "left") {
+          const baseOffset = wasOpenRight ? -108 : 0;
+          const posX = Math.max(-130, Math.min(0, baseOffset + deltaX));
+          activeTouchCard.style.transition = "none";
+          activeTouchCard.style.transform = `translateX(${posX}px)`;
+        } else if (swipeDirection === "right" && isDoneStatus) {
+          const baseOffset = wasOpenLeft ? 115 : 0;
+          const posX = Math.max(0, Math.min(135, baseOffset + deltaX));
+          activeTouchCard.style.transition = "none";
+          activeTouchCard.style.transform = `translateX(${posX}px)`;
+        }
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      cancelLongPress();
+      if (isDraggingCard) {
+        handleEndPointer();
+        activeTouchCard = null;
+        return;
+      }
+
+      if (isSwipingCard && activeTouchCard) {
+        const touch = e.changedTouches[0];
+        const endX = touch ? touch.clientX : touchCoords.startX;
+        const deltaX = endX - touchCoords.startX;
+        const wrapper = activeTouchCard.closest<HTMLElement>(".mcard-wrapper");
+        const isDoneStatus =
+          mobileStatusRef.current === "done" ||
+          activeTouchCard.dataset.status === "done" ||
+          wrapper?.dataset.status === "done";
+        const wasOpenRight = wrapper?.classList.contains("is-swiped-open") ?? false;
+        const wasOpenLeft = wrapper?.classList.contains("is-swiped-open-left") ?? false;
+
+        activeTouchCard.style.transition = "transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1)";
+
+        if (swipeDirection === "left" && wrapper) {
+          if (!wasOpenRight && deltaX < -30) {
+            activeTouchCard.style.transform = "translateX(-108px)";
+            wrapper.classList.add("is-swiped-open");
+            activeSwipedWrapper = wrapper;
+          } else if (wasOpenRight && deltaX > 25) {
+            activeTouchCard.style.transform = "translateX(0px)";
+            wrapper.classList.remove("is-swiped-open");
+            activeSwipedWrapper = null;
+          } else if (wasOpenRight) {
+            activeTouchCard.style.transform = "translateX(-108px)";
+          } else {
+            activeTouchCard.style.transform = "translateX(0px)";
+          }
+        } else if (swipeDirection === "right" && isDoneStatus && wrapper) {
+          if (!wasOpenLeft && deltaX > 30) {
+            activeTouchCard.style.transform = "translateX(115px)";
+            wrapper.classList.add("is-swiped-open-left");
+            activeSwipedWrapper = wrapper;
+          } else if (wasOpenLeft && deltaX < -25) {
+            activeTouchCard.style.transform = "translateX(0px)";
+            wrapper.classList.remove("is-swiped-open-left");
+            activeSwipedWrapper = null;
+          } else if (wasOpenLeft) {
+            activeTouchCard.style.transform = "translateX(115px)";
+          } else {
+            activeTouchCard.style.transform = "translateX(0px)";
+          }
+        }
+
+        isSwipingCard = false;
+        swipeDirection = null;
+        suppressCardClickRef.current = true;
+        setTimeout(() => {
+          suppressCardClickRef.current = false;
+        }, 300);
+      }
+
+      activeTouchCard = null;
+    };
+
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    document.addEventListener("touchend", onTouchEnd);
+    document.addEventListener("touchcancel", onTouchEnd);
+
+    return () => {
+      cancelLongPress();
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchmove", onTouchMove);
+      document.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("touchcancel", onTouchEnd);
+      document.body.classList.remove("is-dragging-active");
+      document.getElementById("mcard-drop-placeholder")?.remove();
+      if (dragProxy) dragProxy.remove();
+    };
+  }, [mode, selectedTaskId, loading, filter, fetchBoard, toast]);
 
   const allCards = useMemo(
     () => [...boardData.pending, ...boardData.wip, ...boardData.done],
@@ -596,7 +989,7 @@ export function BoardView() {
           </div>
 
           {/* MOBILE BOARD */}
-          <div className="mobile-board">
+          <div className="mobile-board" ref={mobileBoardRef}>
             <div className="mstatus-cards">
               <div
                 className={`mstatus-card ${
@@ -728,7 +1121,7 @@ export function BoardView() {
                         data-mcol={col.key}
                         key={col.key}
                       >
-                        <div className="mpanel__list">
+                        <div className="mpanel__list" data-mobile-column={col.key}>
                           {cards.length === 0 ? (
                             <div className="kanban__empty">Belum ada kartu</div>
                           ) : (
@@ -736,47 +1129,101 @@ export function BoardView() {
                               const deadlineText = `${formatTanggal(
                                 item.deadline
                               )}${item.terlambat ? " · Terlambat" : ""}`;
-                              const isActionsOpen =
-                                openMobileActionsId === item.id;
                               return (
                                 <div
                                   key={item.id}
                                   className="mcard-wrapper"
                                   data-id={item.id}
+                                  data-status={col.key}
                                 >
+                                  {col.key === "done" && (
+                                    <div className="mcard__actions mcard__actions--left">
+                                      <button
+                                        type="button"
+                                        className="mcard__action-btn mcard__btn-archive"
+                                        aria-label="Arsipkan tugas"
+                                        title="Arsipkan"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleArchiveTask(item.id);
+                                        }}
+                                      >
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                          <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                                          <rect x="1" y="3" width="22" height="5"></rect>
+                                          <line x1="10" y1="12" x2="14" y2="12"></line>
+                                        </svg>
+                                        <span>Arsip</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                  <div className="mcard__actions mcard__actions--right">
+                                    <button
+                                      type="button"
+                                      className="mcard__action-btn mcard__btn-edit"
+                                      aria-label="Edit tugas"
+                                      title="Edit"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openEditTask(item);
+                                      }}
+                                    >
+                                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                      </svg>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="mcard__action-btn mcard__btn-delete"
+                                      aria-label="Hapus tugas"
+                                      title="Hapus"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDeleteTask(item.id);
+                                      }}
+                                    >
+                                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                                      </svg>
+                                    </button>
+                                  </div>
                                   <div
                                     className="mcard"
+                                    data-id={item.id}
+                                    data-status={col.key}
                                     style={
                                       {
                                         "--kcolor":
                                           item.project_color || "#141414",
                                       } as React.CSSProperties
                                     }
-                                    onClick={() => setSelectedTaskId(item.id)}
+                                    onClick={() => {
+                                      if (suppressCardClickRef.current) return;
+                                      const wrapper = mobileBoardRef.current?.querySelector(
+                                        `.mcard-wrapper[data-id="${item.id}"]`
+                                      );
+                                      if (
+                                        wrapper?.classList.contains("is-swiped-open") ||
+                                        wrapper?.classList.contains("is-swiped-open-left")
+                                      ) {
+                                        return;
+                                      }
+                                      setSelectedTaskId(item.id);
+                                    }}
                                   >
-                                    <div className="d-flex justify-content-between align-items-start">
-                                      <div className="mcard__project">
-                                        <span
-                                          className="dot"
-                                          style={{
-                                            backgroundColor:
-                                              item.project_color || "#141414",
-                                          }}
-                                        />
-                                        {item.project_name}
-                                      </div>
-                                      <button
-                                        type="button"
-                                        className="btn btn-outline-secondary btn-xs"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setOpenMobileActionsId(
-                                            isActionsOpen ? null : item.id
-                                          );
+                                    <div className="mcard__project">
+                                      <span
+                                        className="dot"
+                                        style={{
+                                          backgroundColor:
+                                            item.project_color || "#141414",
                                         }}
-                                      >
-                                        &hellip;
-                                      </button>
+                                      />
+                                      {item.project_name}
                                     </div>
                                     <div className="mcard__title">
                                       {item.name}
@@ -806,41 +1253,6 @@ export function BoardView() {
                                     {item.description && (
                                       <div className="mcard__desc">
                                         {item.description}
-                                      </div>
-                                    )}
-                                    {isActionsOpen && (
-                                      <div
-                                        className="d-flex flex-wrap mt-2 pt-2 border-top"
-                                        style={{ gap: "6px" }}
-                                        onClick={(e) => e.stopPropagation()}
-                                      >
-                                        <button
-                                          type="button"
-                                          className="btn btn-outline-secondary btn-xs"
-                                          onClick={() => openEditTask(item)}
-                                        >
-                                          Edit
-                                        </button>
-                                        {col.key === "done" && (
-                                          <button
-                                            type="button"
-                                            className="btn btn-soft btn-xs"
-                                            onClick={() =>
-                                              handleArchiveTask(item.id)
-                                            }
-                                          >
-                                            Arsipkan
-                                          </button>
-                                        )}
-                                        <button
-                                          type="button"
-                                          className="btn btn-outline-danger btn-xs"
-                                          onClick={() =>
-                                            handleDeleteTask(item.id)
-                                          }
-                                        >
-                                          Hapus
-                                        </button>
                                       </div>
                                     )}
                                   </div>

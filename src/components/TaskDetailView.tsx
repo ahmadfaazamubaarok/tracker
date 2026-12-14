@@ -103,6 +103,17 @@ export function TaskDetailView({
             .map((node) => parseInt(node.dataset.id || "0", 10))
             .filter((n) => n > 0);
 
+          // Revert SortableJS DOM mutation so React can reconcile cleanly
+          const { item, from, to, oldIndex, newIndex } = evt;
+          if (to !== from || newIndex !== oldIndex) {
+            item.remove();
+            const refNode =
+              oldIndex !== undefined && oldIndex < from.children.length
+                ? from.children[oldIndex]
+                : null;
+            from.insertBefore(item, refNode);
+          }
+
           try {
             const res = await fetch("/api/subtasks/reorder", {
               method: "POST",

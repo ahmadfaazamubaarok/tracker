@@ -60,6 +60,8 @@
   - Fixed modal scrolling when taller than viewport in `src/components/ModalFrame.tsx` (`overflowY: "auto"` and `modal-open` on `document.body`).
   - Fixed mobile bottom-sheet `.modal-body` scrolling by making `.modal_dinamis` a proper flex container (`flex: 1 1 auto; min-height: 0`) in `src/app/globals.css`.
   - Added fallback `groups[0].id` for `formGroupId` in `src/app/project/page.tsx` and surfaced `grpError.message` / `error.message` in `src/app/api/projects/route.ts`.
+  - Fixed SortableJS + React `removeChild` `NotFoundError` in `BoardView.tsx` & `TaskDetailView.tsx` by reverting SortableJS DOM mutations in `onEnd` before React state reconciliation.
+  - Implemented 100% mobile board interaction parity in `BoardView.tsx`: swipe left (Edit/Delete), swipe right on Done (Archive), and long-press (280ms) drag-and-drop onto status cards & vertical reorder.
 
 ---
 
