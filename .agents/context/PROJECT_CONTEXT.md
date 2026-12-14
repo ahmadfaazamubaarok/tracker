@@ -51,6 +51,7 @@
   - Scaffolded & implemented full Next.js (App Router + TypeScript) + Supabase application in `/home/faazamu/PROJECT/tracker`.
   - Created `supabase/migrations/0001_init.sql`, `.env.example`, and `README.md`.
   - Fixed `CookieOptions` typing in `server.ts` & `middleware.ts`; `npm run typecheck` passed with 0 errors and `npm run build` compiled cleanly.
+  - Updated `/api/auth/setup/route.ts` to surface `listErr.message` for easier debugging of `SUPABASE_SERVICE_ROLE_KEY` / Supabase Admin API errors.
 
 ---
 

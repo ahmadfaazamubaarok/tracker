@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
     if (listErr) {
       return NextResponse.json(
-        { status: "gagal", pesan: "Gagal memeriksa pengguna terdaftar." },
+        { status: "gagal", pesan: `Gagal memeriksa pengguna terdaftar: ${listErr.message}` },
         { status: 500 }
       );
     }
