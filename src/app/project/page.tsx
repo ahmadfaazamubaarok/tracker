@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { ModalFrame } from "@/components/ModalFrame";
 import { ActionDropdown } from "@/components/ActionDropdown";
+import { UbuntuFolderIcon } from "@/components/UbuntuFolderIcon";
+import { ViewModeToggle, type CrudViewMode } from "@/components/ViewModeToggle";
 import { useToast } from "@/components/ToastProvider";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { useAuthUser } from "@/lib/useAuthUser";
@@ -26,6 +28,19 @@ export default function ProjectPage() {
   const [filterDir, setFilterDir] = useState("");
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<CrudViewMode>("folder");
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("tracker_project_view_mode");
+    if (saved === "folder" || saved === "table") {
+      setViewMode(saved);
+    }
+  }, []);
+
+  const handleViewModeChange = (next: CrudViewMode) => {
+    setViewMode(next);
+    window.localStorage.setItem("tracker_project_view_mode", next);
+  };
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"add" | "edit">("add");
@@ -197,7 +212,8 @@ export default function ProjectPage() {
         <>
           <div className="page-head">
             <h3 className="page-head__title">Proyek</h3>
-            <div>
+            <div className="page-head__actions">
+              <ViewModeToggle mode={viewMode} onChange={handleViewModeChange} />
               <button
                 type="button"
                 className="btn btn-primary btn-add btn-project-add"
@@ -208,7 +224,151 @@ export default function ProjectPage() {
             </div>
           </div>
 
-          <div className="table-card">
+          {viewMode === "folder" ? (
+            <div className="folder-view-card">
+              <div className="folder-toolbar">
+                <input
+                  type="text"
+                  className="form-control folder-toolbar__search"
+                  placeholder="Cari nama proyek..."
+                  value={filterProject}
+                  onChange={(e) => {
+                    setFilterProject(e.target.value);
+                    setPage(1);
+                  }}
+                />
+                <select
+                  className="form-control folder-toolbar__filter"
+                  value={filterGroup}
+                  onChange={(e) => {
+                    setFilterGroup(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Semua Grup</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.name}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="folder-toolbar__count">
+                  {filtered.length} proyek
+                </span>
+              </div>
+
+              {loading ? (
+                <div className="folder-empty">Memuat...</div>
+              ) : paged.length === 0 ? (
+                <div className="folder-empty">Belum ada proyek.</div>
+              ) : (
+                <div className="folder-grid">
+                  {paged.map((p) => (
+                    <div
+                      key={p.id}
+                      className="folder-item"
+                      onDoubleClick={() => openEdit(p)}
+                      title={`${p.name} — ${p.group_name || ""} (${p.directory_path})`}
+                    >
+                      <div
+                        className="folder-item__actions"
+                        onClick={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                      >
+                        <ActionDropdown
+                          onEdit={() => openEdit(p)}
+                          onDelete={() => handleDelete(p)}
+                        />
+                      </div>
+                      <div className="folder-item__icon">
+                        <UbuntuFolderIcon
+                          variant="project"
+                          accentColor={p.color}
+                        />
+                      </div>
+                      <div className="folder-item__name">{p.name}</div>
+                      <div className="folder-item__meta">
+                        {p.group_name || "-"} · {p.progress_count ?? 0} progres
+                      </div>
+                      <div className="folder-item__sub">
+                        <a
+                          href={ensureHttpScheme(p.domain)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="folder-item__domain"
+                          onClick={(e) => e.stopPropagation()}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                        >
+                          {p.domain}
+                        </a>
+                        <code className="folder-item__dir">
+                          {p.directory_path}
+                        </code>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="d-flex justify-content-end align-items-center flex-wrap mt-3">
+                <div className="dataTables_length">
+                  <label>
+                    <select
+                      value={pageSize}
+                      onChange={(e) => {
+                        setPageSize(Number(e.target.value));
+                        setPage(1);
+                      }}
+                    >
+                      <option value={10}>10</option>
+                      <option value={25}>25</option>
+                      <option value={50}>50</option>
+                      <option value={100}>100</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="dataTables_paginate paging_simple_numbers">
+                  <button
+                    type="button"
+                    className={`paginate_button previous ${
+                      safePage <= 1 ? "disabled" : ""
+                    }`}
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                      (n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`paginate_button ${
+                            n === safePage ? "current" : ""
+                          }`}
+                          onClick={() => setPage(n)}
+                        >
+                          {n}
+                        </button>
+                      )
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className={`paginate_button next ${
+                      safePage >= totalPages ? "disabled" : ""
+                    }`}
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="table-card">
             <div className="table-responsive">
               <div className="dataTables_wrapper no-footer">
                 <table className="table dataTable no-footer" id="tabel-project">
@@ -382,6 +542,7 @@ export default function ProjectPage() {
               </div>
             </div>
           </div>
+          )}
         </>
       )}
 

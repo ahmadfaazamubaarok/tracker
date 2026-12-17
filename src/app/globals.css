@@ -83,3 +83,221 @@
   min-height: 0;
   overflow: hidden;
 }
+
+/* --------------------------------------------------------------------------
+   CRUD View Mode Toggle & Ubuntu Folder Grid (Grup & Proyek)
+   -------------------------------------------------------------------------- */
+.page-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--canvas-soft, #f3f3f3);
+  border: 1px solid var(--hairline, #e0e0e0);
+  border-radius: var(--r-full, 9999px);
+  padding: 3px;
+  gap: 2px;
+}
+
+.view-toggle__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #707070);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 9px 14px;
+  border-radius: var(--r-full, 9999px);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.view-toggle__btn:hover {
+  color: var(--ink, #141414);
+}
+
+.view-toggle__btn.is-active {
+  background-color: var(--ink, #141414);
+  color: #ffffff;
+}
+
+.folder-view-card {
+  background-color: var(--canvas, #ffffff);
+  border: 1px solid var(--hairline-soft, #f0f0f0);
+  border-radius: var(--r-md, 24px);
+  padding: 18px;
+}
+
+.folder-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.folder-toolbar__search {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+.folder-toolbar__filter {
+  flex: 0 1 200px;
+}
+
+.folder-toolbar__count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted, #707070);
+}
+
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 12px;
+}
+
+.folder-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 18px 12px 14px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.folder-item:hover {
+  background-color: #fff6f2;
+  border-color: #f6d5c8;
+}
+
+.folder-item__actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+}
+
+.folder-item__actions .btn-xs {
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+.folder-item__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.ubuntu-folder-svg {
+  transition: transform 0.18s ease;
+}
+
+.folder-item:hover .ubuntu-folder-svg {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.folder-item__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink, #141414);
+  line-height: 1.3;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.folder-item__meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted, #707070);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-item__sub {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+}
+
+.folder-item__domain {
+  font-size: 11.5px;
+  color: #e95420;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.folder-item__domain:hover {
+  color: #c34113;
+  text-decoration: underline;
+}
+
+.folder-item__dir {
+  font-size: 11px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.folder-empty {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--text-muted, #707070);
+  font-size: 14px;
+}
+
+@media (max-width: 576px) {
+  .folder-view-card {
+    padding: 12px;
+  }
+
+  .folder-grid {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 8px;
+  }
+
+  .folder-item {
+    padding: 16px 8px 12px;
+  }
+
+  .folder-toolbar__search,
+  .folder-toolbar__filter {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  .folder-toolbar__count {
+    margin-left: 0;
+  }
+}

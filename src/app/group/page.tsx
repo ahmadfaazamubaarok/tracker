@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { ModalFrame } from "@/components/ModalFrame";
 import { ActionDropdown } from "@/components/ActionDropdown";
+import { UbuntuFolderIcon } from "@/components/UbuntuFolderIcon";
+import { ViewModeToggle, type CrudViewMode } from "@/components/ViewModeToggle";
 import { useToast } from "@/components/ToastProvider";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { useAuthUser } from "@/lib/useAuthUser";
@@ -19,6 +21,19 @@ export default function GroupPage() {
   const [searchName, setSearchName] = useState("");
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<CrudViewMode>("folder");
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("tracker_group_view_mode");
+    if (saved === "folder" || saved === "table") {
+      setViewMode(saved);
+    }
+  }, []);
+
+  const handleViewModeChange = (next: CrudViewMode) => {
+    setViewMode(next);
+    window.localStorage.setItem("tracker_group_view_mode", next);
+  };
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"add" | "edit">("add");
@@ -125,7 +140,8 @@ export default function GroupPage() {
     <AppShell navbar="group" userEmail={userEmail} isAdmin={isAdmin}>
       <div className="page-head">
         <h3 className="page-head__title">Grup</h3>
-        <div>
+        <div className="page-head__actions">
+          <ViewModeToggle mode={viewMode} onChange={handleViewModeChange} />
           <button
             type="button"
             className="btn btn-primary btn-add btn-group-add"
@@ -136,7 +152,112 @@ export default function GroupPage() {
         </div>
       </div>
 
-      <div className="table-card">
+      {viewMode === "folder" ? (
+        <div className="folder-view-card">
+          <div className="folder-toolbar">
+            <input
+              type="text"
+              className="form-control folder-toolbar__search"
+              placeholder="Cari nama grup..."
+              value={searchName}
+              onChange={(e) => {
+                setSearchName(e.target.value);
+                setPage(1);
+              }}
+            />
+            <span className="folder-toolbar__count">
+              {filtered.length} grup
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="folder-empty">Memuat...</div>
+          ) : paged.length === 0 ? (
+            <div className="folder-empty">Belum ada grup.</div>
+          ) : (
+            <div className="folder-grid">
+              {paged.map((g) => (
+                <div
+                  key={g.id}
+                  className="folder-item"
+                  onDoubleClick={() => openEdit(g)}
+                  title={`${g.name} (${g.project_count ?? 0} proyek)`}
+                >
+                  <div
+                    className="folder-item__actions"
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                  >
+                    <ActionDropdown
+                      onEdit={() => openEdit(g)}
+                      onDelete={() => handleDelete(g)}
+                    />
+                  </div>
+                  <div className="folder-item__icon">
+                    <UbuntuFolderIcon variant="group" />
+                  </div>
+                  <div className="folder-item__name">{g.name}</div>
+                  <div className="folder-item__meta">
+                    {g.project_count ?? 0} proyek
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="d-flex justify-content-end align-items-center flex-wrap mt-3">
+            <div className="dataTables_length">
+              <label>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </label>
+            </div>
+            <div className="dataTables_paginate paging_simple_numbers">
+              <button
+                type="button"
+                className={`paginate_button previous ${safePage <= 1 ? "disabled" : ""}`}
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </button>
+              <span>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`paginate_button ${n === safePage ? "current" : ""}`}
+                    onClick={() => setPage(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </span>
+              <button
+                type="button"
+                className={`paginate_button next ${
+                  safePage >= totalPages ? "disabled" : ""
+                }`}
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="table-card">
         <div className="table-responsive">
           <div className="dataTables_wrapper no-footer">
             <table className="table dataTable no-footer" id="tabel-group">
@@ -247,6 +368,7 @@ export default function GroupPage() {
           </div>
         </div>
       </div>
+      )}
 
       <ModalFrame
         open={modalOpen}
