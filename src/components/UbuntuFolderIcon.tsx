@@ -13,7 +13,7 @@ interface UbuntuFolderIconProps {
  * Mendukung warna dinamis dari proyek maupun warna monochrome tema aplikasi.
  */
 export function UbuntuFolderIcon({
-  size = 116,
+  size = 148,
   color = "#262626",
 }: UbuntuFolderIconProps) {
   const rawId = useId();

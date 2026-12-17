@@ -292,11 +292,11 @@ export default function ProjectPage() {
 
               {loading ? (
                 <div className="folder-empty">Memuat...</div>
-              ) : paged.length === 0 ? (
+              ) : filtered.length === 0 ? (
                 <div className="folder-empty">Belum ada proyek.</div>
               ) : (
                 <div className="folder-grid">
-                  {paged.map((p) => (
+                  {filtered.map((p) => (
                     <button
                       key={p.id}
                       type="button"
@@ -313,63 +313,6 @@ export default function ProjectPage() {
                   ))}
                 </div>
               )}
-
-              <div className="d-flex justify-content-end align-items-center flex-wrap mt-3">
-                <div className="dataTables_length">
-                  <label>
-                    <select
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(Number(e.target.value));
-                        setPage(1);
-                      }}
-                    >
-                      <option value={10}>10</option>
-                      <option value={25}>25</option>
-                      <option value={50}>50</option>
-                      <option value={100}>100</option>
-                    </select>
-                  </label>
-                </div>
-                <div className="dataTables_paginate paging_simple_numbers">
-                  <button
-                    type="button"
-                    className={`paginate_button previous ${
-                      safePage <= 1 ? "disabled" : ""
-                    }`}
-                    disabled={safePage <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                      (n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          className={`paginate_button ${
-                            n === safePage ? "current" : ""
-                          }`}
-                          onClick={() => setPage(n)}
-                        >
-                          {n}
-                        </button>
-                      )
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    className={`paginate_button next ${
-                      safePage >= totalPages ? "disabled" : ""
-                    }`}
-                    disabled={safePage >= totalPages}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
             </div>
           ) : (
             <div className="table-card">
