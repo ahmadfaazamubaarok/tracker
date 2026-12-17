@@ -13,7 +13,7 @@ interface UbuntuFolderIconProps {
  * Mendukung warna dinamis dari proyek maupun warna monochrome tema aplikasi.
  */
 export function UbuntuFolderIcon({
-  size = 148,
+  size = 136,
   color = "#262626",
 }: UbuntuFolderIconProps) {
   const rawId = useId();
@@ -24,8 +24,8 @@ export function UbuntuFolderIcon({
   return (
     <svg
       width={size}
-      height={size}
-      viewBox="0 0 96 96"
+      height={Math.round((size * 72) / 84)}
+      viewBox="6 13 84 72"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className="ubuntu-folder-svg"

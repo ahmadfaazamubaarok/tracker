@@ -113,8 +113,8 @@
 
 .folder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 20px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 10px 8px;
 }
 
 .folder-item {
@@ -122,11 +122,11 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 10px 8px;
+  padding: 6px 4px;
   border: none;
   background: transparent;
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: 12px;
   transition: background-color 0.15s ease;
 }
 
@@ -138,7 +138,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .ubuntu-folder-svg {
@@ -198,8 +198,13 @@
   }
 
   .folder-grid {
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-    gap: 14px 10px;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 8px 6px;
     padding-bottom: 84px;
+  }
+
+  .ubuntu-folder-svg {
+    width: 112px;
+    height: auto;
   }
 }
