@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { ModalFrame } from "@/components/ModalFrame";
@@ -44,7 +44,7 @@ export default function ProjectPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"add" | "edit">("add");
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [formName, setFormName] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [formGroupId, setFormGroupId] = useState("");
@@ -52,6 +52,38 @@ export default function ProjectPage() {
   const [formDir, setFormDir] = useState("");
   const [formColor, setFormColor] = useState(PROJECT_PALETTE[0]);
   const [submitting, setSubmitting] = useState(false);
+
+  const [previewProject, setPreviewProject] = useState<{
+    project: Project;
+    top: number;
+    left: number;
+  } | null>(null);
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    };
+  }, []);
+
+  const showPreview = (project: Project, el: HTMLElement) => {
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    previewTimerRef.current = setTimeout(() => {
+      const rect = el.getBoundingClientRect();
+      const popWidth = 280;
+      const left =
+        rect.right + 12 + popWidth <= window.innerWidth
+          ? rect.right + 12
+          : Math.max(12, rect.left - popWidth - 12);
+      const top = Math.min(rect.top, window.innerHeight - 240);
+      setPreviewProject({ project, top: Math.max(16, top), left });
+    }, 280);
+  };
+
+  const hidePreview = () => {
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    setPreviewProject(null);
+  };
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
@@ -108,7 +140,7 @@ export default function ProjectPage() {
 
   const openAdd = () => {
     setModalMode("add");
-    setEditingId(null);
+    setEditingProject(null);
     setFormName("");
     setFormDescription("");
     setFormGroupId(groups[0] ? String(groups[0].id) : "");
@@ -119,8 +151,9 @@ export default function ProjectPage() {
   };
 
   const openEdit = (p: Project) => {
+    hidePreview();
     setModalMode("edit");
-    setEditingId(p.id);
+    setEditingProject(p);
     setFormName(p.name);
     setFormDescription(p.description || "");
     setFormGroupId(String(p.group_id));
@@ -136,7 +169,7 @@ export default function ProjectPage() {
     try {
       const resolvedGroupId = formGroupId || (groups[0] ? String(groups[0].id) : "");
       const payload = {
-        ...(modalMode === "edit" ? { id: editingId } : {}),
+        ...(modalMode === "edit" ? { id: editingProject?.id } : {}),
         name: formName,
         description: formDescription,
         id_group: resolvedGroupId,
@@ -166,7 +199,7 @@ export default function ProjectPage() {
 
   const handleDelete = async (p: Project) => {
     const ok = await confirm("Apakah Anda yakin ingin menghapus proyek ini?");
-    if (!ok) return;
+    if (!ok) return false;
     try {
       const res = await fetch("/api/projects", {
         method: "DELETE",
@@ -177,11 +210,14 @@ export default function ProjectPage() {
       if (res.ok && json.status === "sukses") {
         toast.success(json.pesan, "Sukses");
         loadProjects();
+        return true;
       } else {
         toast.error(json.pesan || "Gagal menghapus proyek", "Gagal");
+        return false;
       }
     } catch {
       toast.error("Terjadi error di server", "Gagal");
+      return false;
     }
   };
 
@@ -225,7 +261,7 @@ export default function ProjectPage() {
           </div>
 
           {viewMode === "folder" ? (
-            <div className="folder-view-card">
+            <div>
               <div className="folder-toolbar">
                 <input
                   type="text"
@@ -252,9 +288,6 @@ export default function ProjectPage() {
                     </option>
                   ))}
                 </select>
-                <span className="folder-toolbar__count">
-                  {filtered.length} proyek
-                </span>
               </div>
 
               {loading ? (
@@ -264,48 +297,19 @@ export default function ProjectPage() {
               ) : (
                 <div className="folder-grid">
                   {paged.map((p) => (
-                    <div
+                    <button
                       key={p.id}
+                      type="button"
                       className="folder-item"
-                      onDoubleClick={() => openEdit(p)}
-                      title={`${p.name} — ${p.group_name || ""} (${p.directory_path})`}
+                      onClick={() => openEdit(p)}
+                      onMouseEnter={(e) => showPreview(p, e.currentTarget)}
+                      onMouseLeave={hidePreview}
                     >
-                      <div
-                        className="folder-item__actions"
-                        onClick={(e) => e.stopPropagation()}
-                        onDoubleClick={(e) => e.stopPropagation()}
-                      >
-                        <ActionDropdown
-                          onEdit={() => openEdit(p)}
-                          onDelete={() => handleDelete(p)}
-                        />
-                      </div>
                       <div className="folder-item__icon">
-                        <UbuntuFolderIcon
-                          variant="project"
-                          accentColor={p.color}
-                        />
+                        <UbuntuFolderIcon color={p.color || "#262626"} />
                       </div>
-                      <div className="folder-item__name">{p.name}</div>
-                      <div className="folder-item__meta">
-                        {p.group_name || "-"} · {p.progress_count ?? 0} progres
-                      </div>
-                      <div className="folder-item__sub">
-                        <a
-                          href={ensureHttpScheme(p.domain)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="folder-item__domain"
-                          onClick={(e) => e.stopPropagation()}
-                          onDoubleClick={(e) => e.stopPropagation()}
-                        >
-                          {p.domain}
-                        </a>
-                        <code className="folder-item__dir">
-                          {p.directory_path}
-                        </code>
-                      </div>
-                    </div>
+                      <span className="folder-item__name">{p.name}</span>
+                    </button>
                   ))}
                 </div>
               )}
@@ -634,24 +638,88 @@ export default function ProjectPage() {
               <span className="color-caption">{formColor}</span>
             </div>
           </div>
-          <div className="d-flex justify-content-end" style={{ gap: "8px" }}>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => setModalOpen(false)}
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting}
-            >
-              {submitting ? "Menyimpan..." : "Simpan"}
-            </button>
+          <div
+            className={`d-flex align-items-center ${
+              modalMode === "edit"
+                ? "justify-content-between"
+                : "justify-content-end"
+            }`}
+            style={{ gap: "8px" }}
+          >
+            {modalMode === "edit" && editingProject && (
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                onClick={async () => {
+                  const deleted = await handleDelete(editingProject);
+                  if (deleted) setModalOpen(false);
+                }}
+              >
+                Hapus
+              </button>
+            )}
+            <div className="d-flex" style={{ gap: "8px" }}>
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={() => setModalOpen(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={submitting}
+              >
+                {submitting ? "Menyimpan..." : "Simpan"}
+              </button>
+            </div>
           </div>
         </form>
       </ModalFrame>
+
+      {previewProject && (
+        <div
+          id="preview-pop"
+          className="preview-pop"
+          style={{
+            top: `${previewProject.top}px`,
+            left: `${previewProject.left}px`,
+          }}
+        >
+          <div className="preview-pop__title">
+            <span className="dot-label">
+              <span
+                className="dot"
+                style={{ backgroundColor: previewProject.project.color }}
+              />
+              {previewProject.project.name}
+            </span>
+          </div>
+          <div className="preview-pop__row">
+            <span className="preview-pop__label">Grup</span>
+            {previewProject.project.group_name || "-"}
+          </div>
+          <div className="preview-pop__row">
+            <span className="preview-pop__label">Domain</span>
+            {previewProject.project.domain}
+          </div>
+          <div className="preview-pop__row">
+            <span className="preview-pop__label">Direktori</span>
+            <code>{previewProject.project.directory_path}</code>
+          </div>
+          <div className="preview-pop__row">
+            <span className="preview-pop__label">Jumlah Progres</span>
+            {previewProject.project.progress_count ?? 0} progres
+          </div>
+          {previewProject.project.description && (
+            <div className="preview-pop__row">
+              <span className="preview-pop__label">Deskripsi</span>
+              {previewProject.project.description}
+            </div>
+          )}
+        </div>
+      )}
     </AppShell>
   );
 }

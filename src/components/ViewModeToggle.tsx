@@ -10,47 +10,50 @@ interface ViewModeToggleProps {
 }
 
 /**
- * Tombol pengalih mode tampilan antara grid folder ala Ubuntu dan tabel.
+ * Tombol ikon tunggal untuk mengganti mode tampilan (Folder <-> Tabel),
+ * berukuran sama dengan tombol filter di halaman Board.
  */
 export function ViewModeToggle({ mode, onChange }: ViewModeToggleProps) {
+  const isFolder = mode === "folder";
+
   return (
-    <div className="view-toggle" role="group" aria-label="Mode tampilan">
-      <button
-        type="button"
-        className={`view-toggle__btn ${mode === "folder" ? "is-active" : ""}`}
-        aria-pressed={mode === "folder"}
-        onClick={() => onChange("folder")}
-        title="Tampilan Ikon Folder"
-      >
+    <button
+      type="button"
+      className="btn btn-outline-secondary btn-board-filter"
+      aria-label={
+        isFolder
+          ? "Mode folder aktif — klik untuk ganti ke tabel"
+          : "Mode tabel aktif — klik untuk ganti ke folder"
+      }
+      title={
+        isFolder
+          ? "Mode Folder (klik untuk tampilan Tabel)"
+          : "Mode Tabel (klik untuk tampilan Folder)"
+      }
+      onClick={() => onChange(isFolder ? "table" : "folder")}
+    >
+      {isFolder ? (
         <svg
-          width="15"
-          height="15"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
         >
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
         </svg>
-        <span>Folder</span>
-      </button>
-      <button
-        type="button"
-        className={`view-toggle__btn ${mode === "table" ? "is-active" : ""}`}
-        aria-pressed={mode === "table"}
-        onClick={() => onChange("table")}
-        title="Tampilan Tabel"
-      >
+      ) : (
         <svg
-          width="15"
-          height="15"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
@@ -62,8 +65,7 @@ export function ViewModeToggle({ mode, onChange }: ViewModeToggleProps) {
           <line x1="3" y1="12" x2="3.01" y2="12" />
           <line x1="3" y1="18" x2="3.01" y2="18" />
         </svg>
-        <span>Tabel</span>
-      </button>
-    </div>
+      )}
+    </button>
   );
 }

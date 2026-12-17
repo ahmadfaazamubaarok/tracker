@@ -4,23 +4,21 @@ import React, { useId } from "react";
 
 interface UbuntuFolderIconProps {
   size?: number;
-  variant?: "group" | "project";
-  accentColor?: string;
+  /** Warna folder (untuk proyek pakai warna proyek, untuk grup pakai monochrome tema) */
+  color?: string;
 }
 
 /**
- * Ikon folder bergaya Ubuntu Yaru (oranye hangat dengan tab belakang,
- * lembar kertas di dalam, dan emblem opsional untuk warna proyek).
+ * Ikon folder bergaya Ubuntu Yaru yang bersih (tanpa ikon di dalam folder).
+ * Mendukung warna dinamis dari proyek maupun warna monochrome tema aplikasi.
  */
 export function UbuntuFolderIcon({
   size = 84,
-  variant = "group",
-  accentColor,
+  color = "#262626",
 }: UbuntuFolderIconProps) {
   const rawId = useId();
   const safeId = rawId.replace(/:/g, "");
-  const backGradId = `ubuntu-folder-back-${safeId}`;
-  const frontGradId = `ubuntu-folder-front-${safeId}`;
+  const frontShadeId = `ubuntu-folder-shade-${safeId}`;
   const shadowId = `ubuntu-folder-shadow-${safeId}`;
 
   return (
@@ -35,27 +33,16 @@ export function UbuntuFolderIcon({
     >
       <defs>
         <linearGradient
-          id={backGradId}
-          x1="48"
-          y1="14"
-          x2="48"
-          y2="46"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#D94B1A" />
-          <stop offset="100%" stopColor="#B83B10" />
-        </linearGradient>
-        <linearGradient
-          id={frontGradId}
+          id={frontShadeId}
           x1="48"
           y1="28"
           x2="48"
-          y2="82"
+          y2="81"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#F57A4E" />
-          <stop offset="48%" stopColor="#E95420" />
-          <stop offset="100%" stopColor="#CC4112" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+          <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.02" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.18" />
         </linearGradient>
         <filter
           id={shadowId}
@@ -80,7 +67,13 @@ export function UbuntuFolderIcon({
         {/* Tab & badan belakang folder */}
         <path
           d="M10 23C10 18.5817 13.5817 15 18 15H34.3431C36.4649 15 38.4997 15.8429 40 17.3431L44.6569 22C45.407 22.7501 46.4244 23.1716 47.4853 23.1716H78C82.4183 23.1716 86 26.7533 86 31.1716V73C86 77.4183 82.4183 81 78 81H18C13.5817 81 10 77.4183 10 73V23Z"
-          fill={`url(#${backGradId})`}
+          fill={color}
+        />
+        {/* Gelapkan bagian belakang tab agar kontras dengan tutup depan */}
+        <path
+          d="M10 23C10 18.5817 13.5817 15 18 15H34.3431C36.4649 15 38.4997 15.8429 40 17.3431L44.6569 22C45.407 22.7501 46.4244 23.1716 47.4853 23.1716H78C82.4183 23.1716 86 26.7533 86 31.1716V73C86 77.4183 82.4183 81 78 81H18C13.5817 81 10 77.4183 10 73V23Z"
+          fill="#000000"
+          fillOpacity="0.22"
         />
 
         {/* Lembar kertas tipis di dalam folder (ciri khas Yaru) */}
@@ -97,47 +90,27 @@ export function UbuntuFolderIcon({
         {/* Tutup depan folder */}
         <path
           d="M10 34C10 30.6863 12.6863 28 16 28H80C83.3137 28 86 30.6863 86 34V73C86 77.4183 82.4183 81 78 81H18C13.5817 81 10 77.4183 10 73V34Z"
-          fill={`url(#${frontGradId})`}
+          fill={color}
+        />
+        <path
+          d="M10 34C10 30.6863 12.6863 28 16 28H80C83.3137 28 86 30.6863 86 34V73C86 77.4183 82.4183 81 78 81H18C13.5817 81 10 77.4183 10 73V34Z"
+          fill={`url(#${frontShadeId})`}
         />
 
         {/* Highlight tepi atas tutup depan */}
         <path
           d="M16 28.6H80C82.9823 28.6 85.4 31.0177 85.4 34V35.2C85.4 31.9967 82.9823 29.6 80 29.6H16C13.0177 29.6 10.6 31.9967 10.6 35.2V34C10.6 31.0177 13.0177 28.6 16 28.6Z"
           fill="#FFFFFF"
-          fillOpacity="0.32"
+          fillOpacity="0.35"
         />
 
         {/* Garis lipatan bawah halus */}
         <path
           d="M10.5 72.5C10.5 76.6421 13.8579 80 18 80H78C82.1421 80 85.5 76.6421 85.5 72.5"
-          stroke="#8F2A07"
-          strokeOpacity="0.35"
+          stroke="#000000"
+          strokeOpacity="0.25"
           strokeWidth="1"
         />
-
-        {/* Emblem halus ala Ubuntu di tengah tutup depan */}
-        {variant === "group" ? (
-          <g opacity="0.24" stroke="#3D1204" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="37" y="45" width="9" height="9" rx="2" />
-            <rect x="50" y="45" width="9" height="9" rx="2" />
-            <rect x="37" y="58" width="9" height="9" rx="2" />
-            <rect x="50" y="58" width="9" height="9" rx="2" />
-          </g>
-        ) : (
-          <g opacity="0.24" stroke="#3D1204" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="41 49 35 55 41 61" />
-            <polyline points="55 49 61 55 55 61" />
-            <line x1="50" y1="47" x2="46" y2="63" />
-          </g>
-        )}
-
-        {/* Badge warna proyek jika ada */}
-        {accentColor ? (
-          <g>
-            <circle cx="75" cy="71" r="8.5" fill="#FFFFFF" />
-            <circle cx="75" cy="71" r="6" fill={accentColor} />
-          </g>
-        ) : null}
       </g>
     </svg>
   );
