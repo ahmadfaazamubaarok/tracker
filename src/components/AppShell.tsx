@@ -8,6 +8,15 @@ import { useToast } from "@/components/ToastProvider";
 import { useConfirm } from "@/components/ConfirmProvider";
 
 export type NavKey = "board" | "project" | "group" | "archive" | "auth" | "change_password" | "";
+export type ThemeMode = "light" | "dark" | "system";
+
+function applyThemeToDom(mode: ThemeMode) {
+  const isDark =
+    mode === "dark" ||
+    (mode === "system" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+}
 
 interface AppShellProps {
   navbar: NavKey;
@@ -24,8 +33,35 @@ export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps
   const [mobileSettingOpen, setMobileSettingOpen] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
   const [restoreBusy, setRestoreBusy] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>("system");
   const dropdownRef = useRef<HTMLDivElement>(null);
   const restoreInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("tracker_theme");
+    const initial: ThemeMode =
+      saved === "light" || saved === "dark" || saved === "system"
+        ? saved
+        : "system";
+    setThemeMode(initial);
+    applyThemeToDom(initial);
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onMediaChange = () => {
+      const current = window.localStorage.getItem("tracker_theme");
+      if (!current || current === "system") {
+        applyThemeToDom("system");
+      }
+    };
+    media.addEventListener("change", onMediaChange);
+    return () => media.removeEventListener("change", onMediaChange);
+  }, []);
+
+  const handleThemeChange = (next: ThemeMode) => {
+    setThemeMode(next);
+    window.localStorage.setItem("tracker_theme", next);
+    applyThemeToDom(next);
+  };
 
   useEffect(() => {
     document.body.className = navbar ? `page-${navbar}` : "page-default";
@@ -204,6 +240,33 @@ export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps
                   </Link>
                 )}
                 <div className="dropdown-divider" />
+                <div className="theme-switch-wrap">
+                  <span className="theme-switch-label">Tema Tampilan</span>
+                  <div className="theme-switch" role="group" aria-label="Pilih tema">
+                    <button
+                      type="button"
+                      className={`theme-switch__btn ${themeMode === "light" ? "is-active" : ""}`}
+                      onClick={() => handleThemeChange("light")}
+                    >
+                      Terang
+                    </button>
+                    <button
+                      type="button"
+                      className={`theme-switch__btn ${themeMode === "dark" ? "is-active" : ""}`}
+                      onClick={() => handleThemeChange("dark")}
+                    >
+                      Gelap
+                    </button>
+                    <button
+                      type="button"
+                      className={`theme-switch__btn ${themeMode === "system" ? "is-active" : ""}`}
+                      onClick={() => handleThemeChange("system")}
+                    >
+                      Sistem
+                    </button>
+                  </div>
+                </div>
+                <div className="dropdown-divider" />
                 <button
                   type="button"
                   className="dropdown-item"
@@ -344,6 +407,32 @@ export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps
                         <strong className="text-truncate d-block" style={{ fontSize: "14px" }}>
                           {userEmail || "Akun"}
                         </strong>
+                      </div>
+                      <div className="p-3 border-bottom">
+                        <span className="theme-switch-label">Tema Tampilan</span>
+                        <div className="theme-switch" role="group" aria-label="Pilih tema">
+                          <button
+                            type="button"
+                            className={`theme-switch__btn ${themeMode === "light" ? "is-active" : ""}`}
+                            onClick={() => handleThemeChange("light")}
+                          >
+                            Terang
+                          </button>
+                          <button
+                            type="button"
+                            className={`theme-switch__btn ${themeMode === "dark" ? "is-active" : ""}`}
+                            onClick={() => handleThemeChange("dark")}
+                          >
+                            Gelap
+                          </button>
+                          <button
+                            type="button"
+                            className={`theme-switch__btn ${themeMode === "system" ? "is-active" : ""}`}
+                            onClick={() => handleThemeChange("system")}
+                          >
+                            Sistem
+                          </button>
+                        </div>
                       </div>
                       <div className="list-group list-group-flush">
                         {isAdmin && (
