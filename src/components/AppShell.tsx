@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useToast } from "@/components/ToastProvider";
+import { useConfirm } from "@/components/ConfirmProvider";
 
 export type NavKey = "board" | "project" | "group" | "archive" | "auth" | "change_password" | "";
 
@@ -16,9 +18,14 @@ interface AppShellProps {
 
 export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps) {
   const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileSettingOpen, setMobileSettingOpen] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const restoreInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     document.body.className = navbar ? `page-${navbar}` : "page-default";
@@ -39,6 +46,89 @@ export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps
     await supabase.auth.signOut();
     router.push("/auth/login");
     router.refresh();
+  };
+
+  const handleBackup = async () => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    try {
+      const res = await fetch("/api/backup");
+      const json = await res.json();
+      if (!res.ok || json.status !== "sukses") {
+        toast.error(json.pesan || "Gagal mengekspor data.", "Gagal");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(json.backup, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `tracker-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Backup JSON berhasil diunduh.", "Sukses");
+      setDropdownOpen(false);
+      setMobileSettingOpen(false);
+    } catch {
+      toast.error("Terjadi error saat mengekspor data.", "Gagal");
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const triggerRestore = () => {
+    if (restoreBusy) return;
+    setDropdownOpen(false);
+    setMobileSettingOpen(false);
+    if (restoreInputRef.current) {
+      restoreInputRef.current.value = "";
+      restoreInputRef.current.click();
+    }
+  };
+
+  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    let parsed: unknown;
+    try {
+      const text = await file.text();
+      parsed = JSON.parse(text);
+    } catch {
+      toast.error("File JSON tidak valid atau rusak.", "Gagal");
+      return;
+    }
+
+    const ok = await confirm(
+      "Restore akan mengganti seluruh data saat ini (grup, proyek, progres, sub tugas) dengan isi file JSON. Lanjutkan?"
+    );
+    if (!ok) return;
+
+    setRestoreBusy(true);
+    try {
+      const res = await fetch("/api/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed),
+      });
+      const json = await res.json();
+      if (res.ok && json.status === "sukses") {
+        toast.success(json.pesan || "Restore berhasil.", "Sukses");
+        setTimeout(() => {
+          window.location.reload();
+        }, 600);
+      } else {
+        toast.error(json.pesan || "Gagal memulihkan data.", "Gagal");
+      }
+    } catch {
+      toast.error("Terjadi error saat memulihkan data.", "Gagal");
+    } finally {
+      setRestoreBusy(false);
+    }
   };
 
   return (
@@ -113,6 +203,24 @@ export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps
                     Pengguna
                   </Link>
                 )}
+                <div className="dropdown-divider" />
+                <button
+                  type="button"
+                  className="dropdown-item"
+                  disabled={backupBusy}
+                  onClick={handleBackup}
+                >
+                  {backupBusy ? "Mengekspor..." : "Backup Data (JSON)"}
+                </button>
+                <button
+                  type="button"
+                  className="dropdown-item"
+                  disabled={restoreBusy}
+                  onClick={triggerRestore}
+                >
+                  {restoreBusy ? "Memulihkan..." : "Restore Data (JSON)"}
+                </button>
+                <div className="dropdown-divider" />
                 <button
                   type="button"
                   className="dropdown-item"
@@ -257,6 +365,32 @@ export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps
                         )}
                         <button
                           type="button"
+                          className="list-group-item list-group-item-action"
+                          disabled={backupBusy}
+                          onClick={handleBackup}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                          <span>{backupBusy ? "Mengekspor..." : "Backup Data (JSON)"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="list-group-item list-group-item-action"
+                          disabled={restoreBusy}
+                          onClick={triggerRestore}
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                          </svg>
+                          <span>{restoreBusy ? "Memulihkan..." : "Restore Data (JSON)"}</span>
+                        </button>
+                        <button
+                          type="button"
                           className="list-group-item list-group-item-action text-danger font-weight-bold"
                           onClick={handleLogout}
                         >
@@ -274,6 +408,14 @@ export function AppShell({ navbar, userEmail, isAdmin, children }: AppShellProps
               </div>
             </>
           )}
+
+          <input
+            ref={restoreInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={handleRestoreFile}
+          />
 
           {children}
         </div>
