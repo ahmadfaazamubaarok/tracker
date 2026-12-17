@@ -287,7 +287,7 @@ html[data-theme="dark"] body {
 html[data-theme="dark"] .btn-primary {
   background-color: #f3f4f6;
   border-color: #f3f4f6;
-  color: #141414;
+  color: #141414 !important;
 }
 
 html[data-theme="dark"] .btn-primary:hover,
@@ -295,7 +295,7 @@ html[data-theme="dark"] .btn-primary:focus,
 html[data-theme="dark"] .btn-primary:not(:disabled):not(.disabled):active {
   background-color: #d1d5db;
   border-color: #d1d5db;
-  color: #141414;
+  color: #141414 !important;
 }
 
 html[data-theme="dark"] .navtrack__link.is-active {
@@ -414,6 +414,27 @@ html[data-theme="dark"] .mcard__btn-archive {
 }
 
 html[data-theme="dark"] .mobile-fab,
+html[data-theme="dark"] .mobile-fab:active,
 html[data-theme="dark"] .mobile-detail__edit-btn {
-  color: var(--canvas);
+  color: #141414 !important;
+}
+
+html[data-theme="dark"] .mpanel__count {
+  background-color: var(--canvas-soft);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .chip--done {
+  background-color: var(--ink);
+  color: #141414;
+}
+
+html[data-theme="dark"] .mcard .chip--medium {
+  background-color: var(--chip-medium-bg);
+  color: var(--chip-medium-fg);
+}
+
+html[data-theme="dark"] .mcard .chip--high {
+  background-color: var(--chip-high-bg);
+  color: var(--chip-high-fg);
 }
