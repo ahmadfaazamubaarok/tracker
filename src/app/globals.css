@@ -397,3 +397,23 @@ html[data-theme="dark"] .preview-pop {
   border-color: var(--hairline);
   color: var(--text-muted);
 }
+
+html[data-theme="dark"] .mstatus-card.is-active {
+  background-color: var(--canvas-soft);
+}
+
+html[data-theme="dark"] .mstatus-card.is-drop-target {
+  background-color: var(--field);
+}
+
+html[data-theme="dark"] .mcard__btn-edit,
+html[data-theme="dark"] .mcard__btn-delete,
+html[data-theme="dark"] .mcard__btn-archive {
+  background-color: var(--canvas-soft);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .mobile-fab,
+html[data-theme="dark"] .mobile-detail__edit-btn {
+  color: var(--canvas);
+}
