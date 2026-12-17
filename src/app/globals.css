@@ -420,8 +420,8 @@ html[data-theme="dark"] .mobile-detail__edit-btn {
 }
 
 html[data-theme="dark"] .mpanel__count {
-  background-color: var(--canvas-soft);
-  color: var(--ink);
+  background-color: #262626 !important;
+  color: #f3f4f6 !important;
 }
 
 html[data-theme="dark"] .chip--done {
