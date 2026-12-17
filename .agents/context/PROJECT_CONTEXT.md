@@ -1,7 +1,7 @@
 # Project Context — Project Tracker (Vercel + Supabase)
 
-- **Last Updated**: 2026-12-14
-- **Current Phase**: Phase 1 — Next.js + Supabase App Implemented & Build Verified
+- **Last Updated**: 2026-12-17
+- **Current Phase**: Phase 2 — UI Enhancements, Backup/Restore, & Dark Mode Implemented
 - **Source Reference**: `/home/faazamu/ASADEV/project/tracker` (CodeIgniter 3.1.13 + MySQL 8.0 + Docker)
 - **Target Workspace**: `/home/faazamu/PROJECT/tracker`
 
@@ -33,13 +33,16 @@
 - `/api/progresses/notes` — `POST` (`id`, `notes` max 2000).
 - `/api/subtasks` — `GET`, `POST`, `DELETE`.
 - `/api/subtasks/reorder` — `POST` (`status`, `order[]`).
+- `/api/backup` — `GET` (export `project_groups`, `projects`, `progresses`, `sub_progresses` as JSON).
+- `/api/restore` — `POST` (clear existing rows child-to-parent and re-insert with FK ID remapping so PostgreSQL sequences stay in sync).
 
 ### 2.3 Pages & UI (`src/app/` & `src/components/`)
 - Exact CSS & static assets copied to `public/assets/` and `public/cdn/lib/`.
-- `AppShell.tsx`: Exact topbar pill nav, gear dropdown, mobile bottom nav, setting modal, footer.
+- `AppShell.tsx`: Topbar pill nav, gear dropdown, mobile bottom nav, setting modal, footer, 3-option theme switcher (`Terang` / `Gelap` / `Sistem` via `localStorage` `tracker_theme` + `prefers-color-scheme`), and JSON Backup/Restore triggers.
+- `UbuntuFolderIcon.tsx` & `ViewModeToggle.tsx`: Flat Ubuntu-style SVG folder icons (project color for projects, monochrome `#262626` for groups, no inner glyph/gradient) and icon-only view toggle matching Board's filter button size.
 - `ToastProvider.tsx` & `ConfirmProvider.tsx` & `ModalFrame.tsx`: Exact toastr & bootbox look/behavior without jQuery.
 - `BoardView.tsx` & `TaskDetailView.tsx` (`/`, `src/app/page.tsx`): Guards (`empty_group`, `empty_project`), 3-column SortableJS kanban (`Inbox`, `Progress`, `Done`), hover preview popover, filter modal (`localStorage` `tracker_board_filter`), mobile board (`mstatus-cards`, sliding `mpanel__track`, `.mobile-fab`), page-swap task detail with Notes + 3-column Subtask SortableJS board.
-- `group/page.tsx`, `project/page.tsx`, `archive/page.tsx`: Table views with column filters, pagination, length menu, and modals matching DataTables UI.
+- `group/page.tsx`, `project/page.tsx`, `archive/page.tsx`: Group & Project pages support both Folder view (default, no pagination, floating mobile search/filter bar above bottom navbar, single-click to open Edit modal with Delete button inside, `.preview-pop` hover detail) and Table view (with column filters & pagination). Archive page uses table view.
 - `auth/login`, `auth/setup`, `auth/forgot_password`, `auth/reset_password`, `auth/change_password`, `auth/page.tsx`.
 
 ---
@@ -64,10 +67,15 @@
   - Implemented 100% mobile board interaction parity in `BoardView.tsx`: swipe left (Edit/Delete), swipe right on Done (Archive), and long-press (280ms) drag-and-drop onto status cards & vertical reorder.
   - Optimized reorder latency: parallelized DB updates with `Promise.all` in `/api/progresses/reorder` and `/api/subtasks/reorder`, and added optimistic UI state updates in `BoardView.tsx` for instant drag-and-drop feedback.
 
+- **2026-12-17**:
+  - Added Ubuntu-style Folder view mode alongside Table view on `/group` and `/project` (`UbuntuFolderIcon.tsx`, `ViewModeToggle.tsx`), using flat solid folder colors (project color for projects, `#262626` monochrome for groups), thin folder name text, no cards/extra text, no pagination in folder mode, single-click to edit with Delete inside modal, and `.preview-pop` hover detail.
+  - Positioned `.folder-toolbar` floating directly above `.mobile-bottom-nav` on mobile (`<= 768px`).
+  - Added JSON Backup & Restore (`/api/backup`, `/api/restore`, UI buttons in `AppShell.tsx` desktop dropdown & mobile setting modal) and converted legacy `tracker/tracker.sql` into `tracker/tracker-restore.json` (2 groups, 15 projects, 24 progresses, 59 sub_progresses; kept untracked locally).
+  - Added 3-option theme switcher (`Terang` / `Gelap` / `Sistem`) with anti-FOUC inline script in `layout.tsx` and full dark mode CSS variables/overrides in `globals.css` & `app.css` (`.mpanel__count`, `.mstatus-card`, `.mobile-fab`, `.chip--done`, etc.).
+
 ---
 
 ## 4. Next Steps
 
-1. User to create Supabase project, run `supabase/migrations/0001_init.sql` in SQL Editor, and set `.env.local` / Vercel env vars.
-2. Push to GitHub and connect repo to Vercel for auto-deployment.
-3. Visit `/auth/setup` on first run to create the initial admin account.
+1. User can import `tracker/tracker-restore.json` via **Pengaturan Akun → Restore Data (JSON)**.
+2. Continue feature/UI refinements as needed.
