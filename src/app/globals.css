@@ -113,8 +113,8 @@
 
 .folder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 16px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 18px 14px;
 }
 
 .folder-item {
@@ -171,7 +171,7 @@
 
 @media (max-width: 576px) {
   .folder-grid {
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 12px 8px;
   }
 
